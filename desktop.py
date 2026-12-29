@@ -59,7 +59,7 @@ if MAC:
                                           c.byref(self.handler)):
                 raise RuntimeError
             ident = Pair(int.from_bytes(b'ClFt','big'), 1)
-            if carbon.RegisterEventHotKey(2, 0x300, ident, target, 0, c.byref(self.key)):
+            if carbon.RegisterEventHotKey(2, 0x300, ident, target, 1, c.byref(self.key)):
                 carbon.RemoveEventHandler(self.handler)
                 raise RuntimeError
 
