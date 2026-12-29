@@ -1,12 +1,15 @@
-# ClipFit
+# ClipFit 2
 
-Comprime un vídeo a **20.000.000 bytes** para compartirlo en Discord. Funciona en tu equipo, sin subir el vídeo a ningún servidor.
+Comprime vídeos a **20.000.000 bytes** sin salir del chat. El procesamiento es local y tú decides cuándo enviar el archivo. ClipFit funciona como aplicación de escritorio independiente.
 
 [Descargar ClipFit para Windows o Mac](https://github.com/eloi699/ClipFit/releases/latest)
 
-1. Descarga el ZIP de tu equipo. En Windows x64, extrae la carpeta completa y abre `ClipFit.exe`. En Mac, elige Apple Silicon (M1 o posterior) o Intel y abre `ClipFit.app`.
-2. Pulsa **Elegir vídeo** y selecciona un archivo local en una carpeta donde puedas guardar archivos.
-3. Pulsa **Mostrar en carpeta** para encontrar el MP4 junto al original. Si el vídeo ya ocupa 20 MB o menos, puedes enviar el original.
+1. Extrae el ZIP. En Windows x64 conserva toda la carpeta y abre ClipFit.exe. En macOS 14 o posterior, mueve ClipFit.app a Aplicaciones y ábrela. Hay versiones para Apple Silicon e Intel.
+2. Busca el triángulo verde en la barra superior del Mac o en la bandeja de Windows. Desde su menú puedes activar **Abrir al iniciar sesión**. Desactiva esta opción antes de mover o borrar la aplicación.
+3. Copia un archivo de vídeo en Finder o el Explorador. Pulsa **⌘ + Mayús + D** en Mac o **Ctrl + Mayús + D** en Windows. El icono cambia a amarillo mientras trabaja. Puedes consultar el progreso o cancelar desde el menú.
+4. Cuando esté listo, pega en Discord con **⌘ + V** o **Ctrl + V** y confirma el envío. Si tu cliente no acepta archivos pegados, usa **Mostrar en carpeta** y arrastra el MP4 al chat.
+
+El resultado se guarda junto al original sin sobrescribirlo. Si ya cabe, se copia el archivo original. Si copias otra cosa mientras se procesa un vídeo del portapapeles, usa **Volver a copiar resultado**. También puedes usar **Elegir vídeo**. Al salir se libera el atajo global, que puede coincidir con el de otras aplicaciones.
 
 Los paquetes no llevan firma de desarrollador verificada. El sistema puede mostrar una advertencia o bloquear su apertura.
 
@@ -18,7 +21,7 @@ La salida usa H.264, hasta 1080p en formato 16:9 y hasta 30 fps. Conserva la pri
 
 ## Ejecutar desde el código
 
-Con Python 3.12 y Tk instalado, ejecuta en un entorno virtual:
+Con Python 3.12, ejecuta en un entorno virtual:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -30,4 +33,4 @@ Para generar la aplicación en tu plataforma ejecuta `python build.py`. El resul
 
 ## Componentes
 
-Se distribuye FFmpeg como ejecutable independiente de [imageio-ffmpeg 0.6.0](https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0), con libx264. Consulta las [fuentes y configuración de compilación](https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0/binaries), el [código fuente de FFmpeg](https://ffmpeg.org/releases/) y la [licencia GPL](https://www.gnu.org/licenses/gpl-3.0.html). Puedes consultar la configuración y licencia de cada binario con las opciones `-buildconf` y `-L`.
+La interfaz utiliza [PySide6 y Qt](https://doc.qt.io/qtforpython-6/licenses.html). Se distribuye FFmpeg como ejecutable independiente de [imageio-ffmpeg 0.6.0](https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0), con libx264. Consulta las [fuentes y configuración de compilación](https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0/binaries), el [código fuente de FFmpeg](https://ffmpeg.org/releases/) y la [licencia GPL](https://www.gnu.org/licenses/gpl-3.0.html). Puedes consultar la configuración y licencia de cada binario con las opciones `-buildconf` y `-L`.

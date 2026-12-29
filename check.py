@@ -12,3 +12,14 @@ with TemporaryDirectory() as d:
     assert dst.stat().st_size == LIMIT
     code, info = run(['-xerror','-i',str(dst),'-f','null','-'],stop)
     assert not code and 'Video: h264' in info and 'Audio: aac' in info
+
+    # Only use a real clipboard on disposable GitHub runners.
+    import os
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        import app
+        gui = app.QApplication([])
+        app.copy_file(dst)
+        gui.processEvents()
+        assert app.copied_file().samefile(dst)
+        key = app.Hotkey(lambda: None)
+        key.close()
