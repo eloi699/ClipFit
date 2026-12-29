@@ -1,14 +1,21 @@
-# ClipFit 3.2
-[Descargar ClipFit para Windows o macOS](https://github.com/eloi699/ClipFit/releases/latest)
+# ClipFit
 
+Comprime vídeos en tu dispositivo y elige cuándo compartirlos. El tamaño inicial es de 20 MB.
 
-Comprime vídeos al tamaño elegido (20 MB por defecto) sin salir del chat. El procesamiento es local y tú decides cuándo enviar el archivo. ClipFit funciona como aplicación de escritorio independiente.
+- **Windows y macOS** · [Descargar ClipFit 3.2](https://github.com/eloi699/ClipFit/releases/tag/v3.2.0)
+- **Android 10 o posterior** · [Descargar el APK de prueba 0.1.0](https://github.com/eloi699/ClipFit/releases/download/android-v0.1.0/ClipFit-Android-0.1.0.apk) · [Código e instrucciones](android/README.md)
 
-## Tamaño de salida
+## Android
+
+En la galería, selecciona un vídeo y pulsa **Compartir → ClipFit**. Elige el tamaño y pulsa **Comprimir**. Puedes compartir el resultado o guardarlo en Movies/ClipFit. Esta versión de desarrollo se ha probado en un emulador Android.
+
+## Windows y macOS
+
+### Tamaño de salida
 
 Abre el menú del triángulo verde de ClipFit y entra en **Tamaño de salida**. Elige un valor rápido o pulsa **Personalizar…** para indicar de 1 a 2000 MB enteros. Cada MB equivale a 1.000.000 bytes. La selección se guarda en el equipo y se aplica al siguiente vídeo, tanto al arrastrar como al usar el atajo o el selector de archivos. Comprueba el límite que admite tu chat antes de elegir un tamaño mayor.
 
-## Zona flotante
+### Zona flotante
 
 Con ClipFit abierto en segundo plano, empieza a arrastrar un archivo en Finder. La tarjeta aparece automáticamente en la pantalla del puntero, aunque Discord esté cerrado. Solo admite un vídeo local cada vez. Suéltalo dentro de la tarjeta **ClipFit**. Cuando indique **Listo**, arrastra la misma tarjeta hasta el chat y confirma el envío en Discord. No modifica el cliente, no pulsa Enviar y no cambia tu portapapeles en este modo.
 
@@ -16,7 +23,7 @@ Si el vídeo ya cabe, se ofrece el original sin recodificar. La tarjeta queda ab
 
 Si no aparece la tarjeta, elige **Mostrar zona flotante** en el menú de ClipFit. Si sueltas el archivo fuera de la zona, esta se oculta automáticamente. En Windows, el sistema confirma el tipo de archivo solo cuando entra en la tarjeta, así que otros arrastres también pueden mostrarla. El arrastre manual se ha probado en Mac. En Windows se comprueban automáticamente la compresión y el arranque.
 
-## Atajo de teclado
+### Atajo de teclado
 
 1. Extrae el ZIP. En Windows x64 conserva toda la carpeta y abre ClipFit.exe. En macOS 14 o posterior, mueve ClipFit.app a Aplicaciones y ábrela. Hay versiones para Apple Silicon e Intel.
 2. Busca el triángulo verde en la barra superior del Mac o en la bandeja de Windows. Desde su menú puedes activar **Abrir al iniciar sesión**. Desactiva esta opción antes de mover o borrar la aplicación.
@@ -27,13 +34,13 @@ El resultado se guarda junto al original sin sobrescribirlo. Si ya cabe, se copi
 
 Los paquetes no llevan firma de desarrollador verificada. El sistema puede mostrar una advertencia o bloquear su apertura.
 
-## Velocidad y calidad
+### Velocidad y calidad
 
 ClipFit intenta usar VideoToolbox en Mac o NVIDIA, Intel y AMD en Windows, según la compatibilidad de FFmpeg y tus controladores. Si falla, usa x264 en CPU con el ajuste veryfast. Calcula la tasa de bits para una pasada y vuelve a intentarlo si se pasa del límite. La velocidad depende del equipo y del vídeo.
 
 La salida usa H.264, hasta 1080p en formato 16:9 y hasta 30 fps. Conserva la primera pista de audio en AAC estéreo si existe. Omite subtítulos y pistas adicionales. Los clips largos pierden más detalle y pueden requerir un recorte previo. Si sobran bytes, se añade un bloque MP4 estándar `free` para alcanzar el tamaño exacto sin cortar el vídeo. Ese relleno no mejora la imagen.
 
-## Ejecutar desde el código
+### Ejecutar desde el código
 
 Con Python 3.12, ejecuta en un entorno virtual:
 
@@ -45,11 +52,11 @@ python app.py
 
 Para generar la aplicación en tu plataforma ejecuta `python build.py`. El resultado queda en `dist/`.
 
-## Componentes
+### Componentes
 
 La interfaz utiliza [PySide6 y Qt](https://doc.qt.io/qtforpython-6/licenses.html). Se distribuye FFmpeg como ejecutable independiente de [imageio-ffmpeg 0.6.0](https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0), con libx264. Consulta las [fuentes y configuración de compilación](https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0/binaries), el [código fuente de FFmpeg](https://ffmpeg.org/releases/) y la [licencia GPL](https://www.gnu.org/licenses/gpl-3.0.html). Puedes consultar la configuración y licencia de cada binario con las opciones `-buildconf` y `-L`.
 
-## Publicar una versión verificada para macOS
+### Publicar una versión verificada para macOS
 
 Los ZIP de la versión 2.0 y las compilaciones de prueba de GitHub Actions carecen de notarización. Para generar una nueva distribución, usa un Mac de cada arquitectura con un certificado **Developer ID Application** y su clave privada en el llavero. Configura el perfil local de Apple una sola vez con `xcrun notarytool store-credentials ClipFit`. No guardes las credenciales en el repositorio.
 
