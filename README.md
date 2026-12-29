@@ -34,3 +34,11 @@ Para generar la aplicación en tu plataforma ejecuta `python build.py`. El resul
 ## Componentes
 
 La interfaz utiliza [PySide6 y Qt](https://doc.qt.io/qtforpython-6/licenses.html). Se distribuye FFmpeg como ejecutable independiente de [imageio-ffmpeg 0.6.0](https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0), con libx264. Consulta las [fuentes y configuración de compilación](https://github.com/imageio/imageio-ffmpeg/tree/v0.6.0/binaries), el [código fuente de FFmpeg](https://ffmpeg.org/releases/) y la [licencia GPL](https://www.gnu.org/licenses/gpl-3.0.html). Puedes consultar la configuración y licencia de cada binario con las opciones `-buildconf` y `-L`.
+
+## Publicar una versión verificada para macOS
+
+Los ZIP de la versión 2.0 y las compilaciones de prueba de GitHub Actions carecen de notarización. Para generar una nueva distribución, usa un Mac de cada arquitectura con un certificado **Developer ID Application** y su clave privada en el llavero. Configura el perfil local de Apple una sola vez con `xcrun notarytool store-credentials ClipFit`. No guardes las credenciales en el repositorio.
+
+Ejecuta `python release_mac.py` en el entorno de compilación. Si hay varias identidades, selecciona su huella SHA-1 con la variable `CLIPFIT_SIGN_ID`. El proceso firma la aplicación y sus binarios, solicita la notarización, adjunta el comprobante y verifica el ZIP descomprimido con Gatekeeper. Publica únicamente los ZIP de `dist/` de una ejecución terminada con «Paquete verificado». Prueba además una descarga en otro Mac.
+
+[Documentación de notarización de Apple](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
