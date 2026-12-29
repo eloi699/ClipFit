@@ -1,0 +1,41 @@
+name: Stage desktop packages
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Build run ID
+        required: true
+      tag:
+        description: Existing draft release tag
+        required: true
+permissions:
+  actions: read
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check provenance and upload verified packages to draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          meta=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")
+          jq -e '.event=="push" and .head_branch=="main" and .path==".github/workflows/build.yml"' <<<"$meta"
+          draft=$(gh release view "$TAG" --json isDraft,targetCommitish)
+          jq -e --arg sha "$(jq -r .head_sha <<<"$meta")" '.isDraft and .targetCommitish==$sha' <<<"$draft"
+          for name in Windows-x64 Mac-Intel; do
+            gh run download "$RUN_ID" -n "$name" -D packages
+            zip="packages/ClipFit-$name.zip"
+            unzip -tq "$zip"
+            unzip -Z1 "$zip" | tr '\\' '/' > files
+            grep -E '/ffmpeg-(win|macos)' files
+            grep -E 'ClipFit.exe$|Contents/MacOS/ClipFit$' files
+            sha256sum "$zip"
+          done
+          gh release upload "$TAG" packages/ClipFit-*.zip
