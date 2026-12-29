@@ -210,7 +210,7 @@ if __name__ == '__main__':
     folder = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
     folder.mkdir(parents=True, exist_ok=True)
     lock = QLockFile(str(folder / 'instance.lock'))
-    if not lock.tryLock():
+    if not lock.tryLock(0):
         if '--background' not in sys.argv:
             QMessageBox.information(None,'ClipFit','ClipFit ya está en la barra del sistema.')
         sys.exit()

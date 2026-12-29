@@ -7,3 +7,25 @@ if sys.platform == 'darwin':
     subprocess.check_call(['/usr/libexec/PlistBuddy','-c','Add :LSUIElement bool true',
                            'dist/ClipFit.app/Contents/Info.plist'])
     subprocess.check_call(['codesign','--force','--sign','-','dist/ClipFit.app'])
+
+if __import__('os').environ.get('GITHUB_ACTIONS') == 'true':
+    import time
+    from desktop import Hotkey
+    from PySide6.QtWidgets import QApplication
+    gui = QApplication([])
+    exe = 'dist/ClipFit.app/Contents/MacOS/ClipFit' if sys.platform == 'darwin' else 'dist/ClipFit/ClipFit.exe'
+    proc = subprocess.Popen([exe,'--background'])
+    try:
+        for i in range(30):
+            time.sleep(1)
+            assert proc.poll() is None, 'ClipFit exited during startup'
+            try:
+                key = Hotkey(lambda: None)
+            except RuntimeError:
+                break
+            key.close()
+        else:
+            raise RuntimeError('Shortcut not registered by ClipFit')
+    finally:
+        proc.terminate()
+        proc.wait(timeout=15)
