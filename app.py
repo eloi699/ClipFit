@@ -5,12 +5,13 @@ import threading
 from pathlib import Path
 
 from PySide6.QtCore import (QMimeData, QObject, QUrl, Signal, Qt,
-                            QLockFile, QStandardPaths)
+                            QLockFile, QStandardPaths, QSettings)
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap, QPolygon
 from PySide6.QtCore import QPoint
-from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
+from PySide6.QtWidgets import QInputDialog, QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 from desktop import MAC, SHORTCUT, Hotkey, startup
 from engine import compress, LIMIT
+from dropzone import DropZone
 
 EXT = 'mp4 mov mkv avi webm m4v mpg mpeg ts mts m2ts wmv flv 3gp ogv vob'.split()
 
@@ -41,11 +42,11 @@ def copy_file(path):
     QApplication.clipboard().setMimeData(data)
 
 
-def destination(src):
-    dst = src.with_name(src.stem + ' - 20 MB.mp4')
+def destination(src, mb=20):
+    dst = src.with_name(f'{src.stem} - {mb} MB.mp4')
     n = 2
     while dst.exists():
-        dst = src.with_name(f'{src.stem} - 20 MB ({n}).mp4')
+        dst = src.with_name(f'{src.stem} - {mb} MB ({n}).mp4')
         n += 1
     return dst
 
@@ -62,11 +63,30 @@ class ClipFit(QObject):
         self.last = self.hotkey = None
         self.tray = QSystemTrayIcon(icon(), self)
         self.menu = QMenu()
-        self.status = self.menu.addAction('ClipFit  ·  20 MB')
+        self.settings = QSettings('ClipFit', 'ClipFit')
+        try:
+            self.target_mb = int(self.settings.value('targetMB', LIMIT // 1_000_000))
+        except (ValueError,TypeError):
+            self.target_mb = 20
+        if not 1 <= self.target_mb <= 2000:
+            self.target_mb = 20
+        self.zone = DropZone(self, EXT)
+        self.status = self.menu.addAction('ClipFit 3.2')
         self.status.setEnabled(False)
         self.menu.addSeparator()
+        self.sizes = self.menu.addMenu('Tamaño de salida')
+        self.size_options = {}
+        for mb in (5, 10, 20, 25, 50, 100, 500):
+            item = self.sizes.addAction(f'{mb} MB')
+            item.setCheckable(True)
+            item.triggered.connect(lambda checked=False, value=mb: self.set_size(value))
+            self.size_options[mb] = item
+        self.sizes.addSeparator()
+        self.custom = self.sizes.addAction('Personalizar…', self.custom_size)
+        self.refresh_size()
         self.paste = self.menu.addAction('Comprimir vídeo copiado    ' + SHORTCUT, self.pasted)
         self.pick = self.menu.addAction('Elegir vídeo…', self.choose)
+        self.menu.addAction("Mostrar zona flotante", self.zone.pin)
         self.cancel = self.menu.addAction('Cancelar compresión', self.stop.set)
         self.cancel.setVisible(False)
         self.copy = self.menu.addAction('Volver a copiar resultado', self.recopy)
@@ -88,12 +108,33 @@ class ClipFit(QObject):
         self.progress.connect(self.update)
         self.shortcut.connect(self.pasted, Qt.QueuedConnection)
         self.tray.show()
-        self.update('ClipFit · 20 MB')
+        self.update('ClipFit 3.2 · Zona automática')
         try:
             self.hotkey = Hotkey(self.shortcut.emit)
         except RuntimeError:
             self.paste.setText('Comprimir vídeo copiado')
             self.notify('Atajo ocupado. Usa el menú de ClipFit.')
+
+    def refresh_size(self):
+        self.sizes.setTitle(f'Tamaño de salida · {self.target_mb} MB')
+        for mb, action in self.size_options.items():
+            action.setChecked(mb == self.target_mb)
+        self.zone.update()
+
+    def set_size(self, mb):
+        if self.busy or not 1 <= mb <= 2000:
+            return
+        self.target_mb = mb
+        self.settings.setValue('targetMB', mb)
+        self.settings.sync()
+        self.refresh_size()
+
+    def custom_size(self):
+        value, ok = QInputDialog.getInt(None, 'ClipFit · Tamaño de salida',
+            'Tamaño del próximo vídeo en MB (1 a 2000)', self.target_mb, 1, 2000, 1,
+            Qt.WindowStaysOnTopHint | Qt.Dialog)
+        if ok:
+            self.set_size(value)
 
     def activate(self, reason):
         if not MAC and reason == QSystemTrayIcon.Trigger:
@@ -109,6 +150,7 @@ class ClipFit(QObject):
     def update(self, msg, pct=None):
         text = msg if pct is None else f'{msg} · {int(pct)} %'
         self.status.setText(text)
+        self.zone.status(text,pct)
         self.tray.setToolTip(text)
 
     def notify(self, msg):
@@ -125,34 +167,36 @@ class ClipFit(QObject):
         if not self.busy:
             self.start(copied_file(), True)
 
-    def start(self, src, pasted=False):
+    def start(self, src, pasted=False, dropped=False):
         if self.busy:
             return
+        self.dropped = dropped
         try:
             if not src or src.suffix.lower()[1:] not in EXT or not src.is_file():
-                self.notify('Copia un solo archivo de vídeo local.')
+                self.done(None, 'Copia un solo archivo de vídeo local.')
                 return
-            if src.stat().st_size <= LIMIT:
-                self.done(src, 'Ya cabe en 20 MB')
+            if src.stat().st_size <= self.target_mb * 1_000_000:
+                self.done(src, f'Ya cabe en {self.target_mb} MB')
                 return
-            dst = destination(src)
+            dst = destination(src, self.target_mb)
         except OSError:
-            self.notify('No se puede acceder al archivo.')
+            self.done(None, 'No se puede acceder al archivo.')
             return
         self.source = src if pasted else None
         self.busy = True
+        self.sizes.setEnabled(False)
         self.stop.clear()
         self.pick.setEnabled(False)
         self.paste.setEnabled(False)
         self.cancel.setVisible(True)
         self.tray.setIcon(icon(True))
         self.update('Analizando vídeo…')
-        threading.Thread(target=self.worker, args=(src, dst)).start()
+        threading.Thread(target=self.worker, args=(src, dst, self.target_mb)).start()
 
-    def worker(self, src, dst):
+    def worker(self, src, dst, mb):
         try:
-            compress(src, dst, self.stop, self.progress.emit)
-            self.finished.emit(dst, '20 MB')
+            compress(src, dst, self.stop, self.progress.emit, mb * 1_000_000)
+            self.finished.emit(dst, f'{mb} MB')
         except InterruptedError:
             self.finished.emit(None, 'Cancelado')
         except Exception as exc:
@@ -161,12 +205,21 @@ class ClipFit(QObject):
     def done(self, path, text):
         changed = self.busy and self.source and copied_file() != self.source
         self.busy = False
+        self.sizes.setEnabled(True)
         self.pick.setEnabled(True)
         self.paste.setEnabled(True)
         self.cancel.setVisible(False)
         self.tray.setIcon(icon())
         if self.exiting:
             self.quit()
+            return
+        if self.dropped:
+            self.zone.finish(path, text)
+            if path:
+                self.last = path
+                self.copy.setEnabled(True)
+                self.show.setEnabled(True)
+            self.update('Listo · Arrastra el vídeo al chat' if path else text)
             return
         if path:
             self.last = path
@@ -207,6 +260,17 @@ if __name__ == '__main__':
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     app.setApplicationName('ClipFit')
+    if '--check-zone' in sys.argv:
+        from dragwatch import drag_screen
+        from types import SimpleNamespace
+        zone = DropZone(SimpleNamespace(busy=False, target_mb=20), EXT)
+        zone.timer.stop()
+        print('Display:', drag_screen(), flush=True)
+        zone.pin()
+        app.processEvents()
+        assert zone.isVisible()
+        zone.dismiss()
+        sys.exit(0)
     folder = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
     folder.mkdir(parents=True, exist_ok=True)
     lock = QLockFile(str(folder / 'instance.lock'))
@@ -215,7 +279,7 @@ if __name__ == '__main__':
             QMessageBox.information(None,'ClipFit','ClipFit ya está en la barra del sistema.')
         sys.exit()
     controller = ClipFit()
-    if '--background' not in sys.argv and controller.hotkey:
-        controller.notify(f'Copia un vídeo y pulsa {SHORTCUT}.')
+    if '--background' not in sys.argv:
+        controller.notify('Arrastra un vídeo para ver la zona flotante.')
     app.exec()
     lock.unlock()

@@ -29,20 +29,20 @@ def run(args, stop, progress=None):
         return proc.wait(), ''.join(log)
 
 
-def finish(path):
+def finish(path, limit=LIMIT):
     # A top-level ISO BMFF free box has an 8-byte header.
-    gap = LIMIT - path.stat().st_size
+    gap = limit - path.stat().st_size
     if gap == 0:
         return True
-    if gap < 8 or gap == LIMIT:
+    if gap < 8 or gap == limit:
         return False
     with path.open('ab') as out:
         out.write(struct.pack('>I4s', gap, b'free'))
-        out.write(bytes(gap - 8))
-    return path.stat().st_size == LIMIT
+        out.truncate(limit)
+    return path.stat().st_size == limit
 
 
-def compress(src, dst, stop, update):
+def compress(src, dst, stop, update, limit=LIMIT):
     if dst.exists():
         raise ValueError('Elige un nombre que esté disponible.')
     _, info = run(['-i', str(src)], stop)
@@ -53,7 +53,7 @@ def compress(src, dst, stop, update):
     duration = h*3600 + m*60 + s
     if not duration:
         raise ValueError('Duración no válida.')
-    budget = int(LIMIT * .008 / duration)
+    budget = int(limit * .008 / duration)
     audio = (128 if budget >= 900 else 64 if budget >= 320 else 32) if 'Audio:' in info else 0
     rate = int(budget * .95) - audio - 12
     if rate < 60:
@@ -84,7 +84,7 @@ def compress(src, dst, stop, update):
                 continue
             if stop.is_set():
                 raise InterruptedError
-            if finish(tmp):
+            if finish(tmp, limit):
                 try:
                     os.link(tmp, dst)
                 except OSError:
@@ -92,5 +92,5 @@ def compress(src, dst, stop, update):
                     with dst.open('xb') as out, tmp.open('rb') as data:
                         shutil.copyfileobj(data, out)
                 return
-            rate = max(40, int(rate * .93 * LIMIT / tmp.stat().st_size))
+            rate = max(40, int(rate * .93 * limit / tmp.stat().st_size))
     raise ValueError('No se pudo comprimir el vídeo. Prueba con otro clip.')

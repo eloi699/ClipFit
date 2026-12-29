@@ -1,8 +1,22 @@
-# ClipFit 2
+# ClipFit 3.2
+[Descargar ClipFit para Windows o macOS](https://github.com/eloi699/ClipFit/releases/latest)
 
-Comprime vídeos a **20.000.000 bytes** sin salir del chat. El procesamiento es local y tú decides cuándo enviar el archivo. ClipFit funciona como aplicación de escritorio independiente.
 
-[Descargar ClipFit para Windows o Mac](https://github.com/eloi699/ClipFit/releases/latest)
+Comprime vídeos al tamaño elegido (20 MB por defecto) sin salir del chat. El procesamiento es local y tú decides cuándo enviar el archivo. ClipFit funciona como aplicación de escritorio independiente.
+
+## Tamaño de salida
+
+Abre el menú del triángulo verde de ClipFit y entra en **Tamaño de salida**. Elige un valor rápido o pulsa **Personalizar…** para indicar de 1 a 2000 MB enteros. Cada MB equivale a 1.000.000 bytes. La selección se guarda en el equipo y se aplica al siguiente vídeo, tanto al arrastrar como al usar el atajo o el selector de archivos. Comprueba el límite que admite tu chat antes de elegir un tamaño mayor.
+
+## Zona flotante
+
+Con ClipFit abierto en segundo plano, empieza a arrastrar un archivo en Finder. La tarjeta aparece automáticamente en la pantalla del puntero, aunque Discord esté cerrado. Solo admite un vídeo local cada vez. Suéltalo dentro de la tarjeta **ClipFit**. Cuando indique **Listo**, arrastra la misma tarjeta hasta el chat y confirma el envío en Discord. No modifica el cliente, no pulsa Enviar y no cambia tu portapapeles en este modo.
+
+Si el vídeo ya cabe, se ofrece el original sin recodificar. La tarjeta queda abierta hasta que arrastres el resultado o la cierres con ×. Durante la compresión, × cancela el proceso. Si descartas el arrastre de salida, puedes repetirlo. La copia permanece junto al original.
+
+Si no aparece la tarjeta, elige **Mostrar zona flotante** en el menú de ClipFit. Si sueltas el archivo fuera de la zona, esta se oculta automáticamente. En Windows, el sistema confirma el tipo de archivo solo cuando entra en la tarjeta, así que otros arrastres también pueden mostrarla. El arrastre manual se ha probado en Mac. En Windows se comprueban automáticamente la compresión y el arranque.
+
+## Atajo de teclado
 
 1. Extrae el ZIP. En Windows x64 conserva toda la carpeta y abre ClipFit.exe. En macOS 14 o posterior, mueve ClipFit.app a Aplicaciones y ábrela. Hay versiones para Apple Silicon e Intel.
 2. Busca el triángulo verde en la barra superior del Mac o en la bandeja de Windows. Desde su menú puedes activar **Abrir al iniciar sesión**. Desactiva esta opción antes de mover o borrar la aplicación.
